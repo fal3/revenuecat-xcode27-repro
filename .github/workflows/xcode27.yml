@@ -37,7 +37,7 @@ jobs:
             echo "PASS: pinned dependencies compile on Xcode 27"
           else
             [ $status -ne 0 ] || { echo "::error::Control unexpectedly built; repro is not faithful"; exit 1; }
-            grep -q "Invalid redeclaration of synthesized memberwise 'init(stringRepresentation:)'" "$RUNNER_TEMP/build.log" \
+            grep -qi "invalid redeclaration of synthesized memberwise 'init(stringRepresentation:)'" "$RUNNER_TEMP/build.log" \
               || { echo "::error::Control failed for a different reason"; exit 1; }
             echo "PASS: 5.51.0 reproduces the Xcode Cloud PaywallColor error"
           fi
