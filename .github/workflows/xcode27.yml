@@ -1,0 +1,43 @@
+name: Xcode 27 compile check
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.variant }} / ${{ matrix.platform }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [fixed, control]
+        platform: [iOS, macOS]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -version | head -1 | grep -q '^Xcode 27' || { echo "::error::Default Xcode is not 27"; exit 1; }
+      - name: Build
+        working-directory: ${{ matrix.variant }}
+        run: |
+          set +e
+          xcodebuild -scheme Probe -destination 'generic/platform=${{ matrix.platform }}' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/build.log" 2>&1
+          status=$?
+          set -e
+          grep -E 'error:|\*\* BUILD' "$RUNNER_TEMP/build.log" | sort -u | tail -20
+          if [ "${{ matrix.variant }}" = fixed ]; then
+            [ $status -eq 0 ] || { echo "::error::RevenueCat 5.91.0 + Wisply deps failed on Xcode 27"; exit 1; }
+            echo "PASS: pinned dependencies compile on Xcode 27"
+          else
+            [ $status -ne 0 ] || { echo "::error::Control unexpectedly built; repro is not faithful"; exit 1; }
+            grep -q "Invalid redeclaration of synthesized memberwise 'init(stringRepresentation:)'" "$RUNNER_TEMP/build.log" \
+              || { echo "::error::Control failed for a different reason"; exit 1; }
+            echo "PASS: 5.51.0 reproduces the Xcode Cloud PaywallColor error"
+          fi
