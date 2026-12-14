@@ -1,5 +1,5 @@
 // swift-tools-version: 6.0
-// Control: RevenueCat 5.51.0, the revision the app currently ships.
+// Control: RevenueCat 5.51.0, the original failing revision.
 // Expected to fail on Xcode 27 with "Invalid redeclaration of synthesized
 // memberwise 'init(stringRepresentation:)'" (fixed upstream in
 // RevenueCat/purchases-ios#6949, first shipped before 5.91.0).
